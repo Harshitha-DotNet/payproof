@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- No package or project references on purpose: business rules depend on nothing. -->
+  <ItemGroup><InternalsVisibleTo Include="PayProof.UnitTests" /></ItemGroup>
+</Project>

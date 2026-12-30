@@ -1,0 +1,11 @@
+global using Dapper;
+global using MediatR;
+global using Microsoft.EntityFrameworkCore;
+global using PayProof.Application.Abstractions;
+global using PayProof.Application.Messaging;
+global using PayProof.Domain.Common;
+global using PayProof.Domain.Identity;
+global using PayProof.Domain.Invoicing;
+global using PayProof.Domain.Payments;
+global using PayProof.Domain.Platform;
+global using PayProof.Domain.Purchasing;

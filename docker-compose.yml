@@ -1,0 +1,96 @@
+# docker compose up --build     then open http://localhost:8080
+# The passwords below are for a demo on your own computer only. Override them in a .env file.
+
+x-app: &app
+  restart: unless-stopped
+  depends_on: { setup: { condition: service_completed_successfully }, rabbit: { condition: service_healthy }, redis: { condition: service_healthy } }
+
+x-settings: &settings
+  ConnectionStrings__Sql: "Server=sql;Database=PayProof;User Id=sa;Password=${SQL_PASSWORD:-Local_dev_only_1};TrustServerCertificate=True"
+  ConnectionStrings__Redis: redis:6379
+  ConnectionStrings__Rabbit: amqp://payproof:${RABBIT_PASSWORD:-payproof}@rabbit:5672
+  Files__Root: /data/files
+  Ai__Provider: ${AI_PROVIDER:-Offline}
+  Ai__Endpoint: ${AI_ENDPOINT:-}
+  Ai__ApiKey: ${AI_API_KEY:-}
+  Ai__ChatModel: ${AI_CHAT_MODEL:-}
+  Ai__EmbeddingModel: ${AI_EMBEDDING_MODEL:-}
+  MediatR__LicenseKey: ${MEDIATR_LICENSE_KEY:-}
+  OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+
+services:
+  web:
+    image: ghcr.io/${IMAGE_OWNER:-local}/payproof-web:${IMAGE_TAG:-latest}
+    build: web
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on: { api: { condition: service_started } }
+
+  api:
+    <<: *app
+    image: ghcr.io/${IMAGE_OWNER:-local}/payproof-api:${IMAGE_TAG:-latest}
+    build: { context: ., target: api }
+    environment:
+      <<: *settings
+      Urls: http://+:8080
+      TrustProxy: "true"
+      Jwt__Key: ${JWT_KEY:-demo-only-signing-key-please-change-0123456789}
+      RateLimits__GeneralPerMinute: ${GENERAL_LIMIT:-300}
+      RateLimits__LoginsPerMinute: ${LOGIN_LIMIT:-10}
+    volumes: ["files:/data/files"]
+
+  worker:
+    <<: *app
+    image: ghcr.io/${IMAGE_OWNER:-local}/payproof-worker:${IMAGE_TAG:-latest}
+    build: { context: ., target: worker }
+    environment:
+      <<: *settings
+      Bank__Url: http://banksim:8080/
+    volumes: ["files:/data/files"]
+
+  banksim:
+    image: ghcr.io/${IMAGE_OWNER:-local}/payproof-banksim:${IMAGE_TAG:-latest}
+    build: { context: ., target: banksim }
+    environment: { Urls: "http://+:8080" }
+    ports: ["127.0.0.1:5090:8080"] # so you can make the bank misbehave during a demo
+
+  setup: # runs once: creates the tables and demo data, then stops
+    image: ghcr.io/${IMAGE_OWNER:-local}/payproof-tools:${IMAGE_TAG:-latest}
+    build: { context: ., target: tools }
+    command: setup
+    environment:
+      <<: *settings
+      Seed__Password: ${SEED_PASSWORD:-PayProof-demo-1}
+    depends_on: { sql: { condition: service_healthy } }
+
+  sql:
+    image: mcr.microsoft.com/mssql/server:2025-latest
+    environment: { ACCEPT_EULA: "Y", MSSQL_PID: Developer, MSSQL_SA_PASSWORD: "${SQL_PASSWORD:-Local_dev_only_1}" }
+    ports: ["127.0.0.1:1433:1433"]
+    volumes: ["sql:/var/opt/mssql"]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b"]
+      interval: 5s
+      retries: 30
+      start_period: 15s
+
+  redis:
+    image: redis:8-alpine
+    ports: ["127.0.0.1:6379:6379"]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, retries: 10 }
+
+  rabbit:
+    image: rabbitmq:4-management-alpine
+    hostname: rabbit # queue data is stored under this name, so it must not change
+    environment: { RABBITMQ_DEFAULT_USER: payproof, RABBITMQ_DEFAULT_PASS: "${RABBIT_PASSWORD:-payproof}" }
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
+    volumes: ["rabbit:/var/lib/rabbitmq"]
+    healthcheck: { test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"], interval: 5s, retries: 20, start_period: 10s }
+
+  # Optional traces: docker compose --profile traces up, with OTEL_EXPORTER_OTLP_ENDPOINT=http://traces:18889
+  traces:
+    profiles: [traces]
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:latest
+    environment: { ASPIRE_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true" }
+    ports: ["127.0.0.1:18888:18888"]
+
+volumes: { sql: {}, rabbit: {}, files: {} }
