@@ -88,4 +88,5 @@ jobs:
         run: |
           export IMAGE_OWNER="${GITHUB_REPOSITORY_OWNER,,}" IMAGE_TAG="$GITHUB_SHA"
           docker compose build
-          docker compose push web api worker banksim setup
+          # One at a time. The images share layers, and pushing several new packages at once was refused.
+          for image in web api worker banksim setup; do docker compose push "$image"; done
