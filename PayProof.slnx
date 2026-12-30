@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PayProof.Api/PayProof.Api.csproj" />
+    <Project Path="src/PayProof.Application/PayProof.Application.csproj" />
+    <Project Path="src/PayProof.BankSim/PayProof.BankSim.csproj" />
+    <Project Path="src/PayProof.Domain/PayProof.Domain.csproj" />
+    <Project Path="src/PayProof.Infrastructure/PayProof.Infrastructure.csproj" />
+    <Project Path="src/PayProof.Worker/PayProof.Worker.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PayProof.IntegrationTests/PayProof.IntegrationTests.csproj" />
+    <Project Path="tests/PayProof.UnitTests/PayProof.UnitTests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/PayProof.Tools/PayProof.Tools.csproj" />
+  </Folder>
+</Solution>
