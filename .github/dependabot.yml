@@ -1,5 +1,17 @@
+# Small updates come by themselves. Major versions are upgraded on purpose, because .NET packages
+# should match the .NET version, and Angular supports only certain TypeScript versions.
 version: 2
 updates:
-  - { package-ecosystem: nuget, directory: /, schedule: { interval: monthly }, groups: { all: { patterns: ["*"] } } }
-  - { package-ecosystem: npm, directory: /web, schedule: { interval: monthly }, groups: { all: { patterns: ["*"] } } }
-  - { package-ecosystem: github-actions, directory: /, schedule: { interval: monthly } }
+  - package-ecosystem: nuget
+    directory: /
+    schedule: { interval: monthly }
+    groups: { all: { patterns: ["*"] } }
+    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: monthly }
+    groups: { all: { patterns: ["*"] } }
+    ignore: [{ dependency-name: "*", update-types: ["version-update:semver-major"] }]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
